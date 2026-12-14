@@ -1,7 +1,3 @@
-# csapp-bomb-lab
-
-This is an x86-64 bomb for self-study students. 
-
 # CS:APP Bomb Lab
 
 204437 ความปลอดภัยระบบคอมพิวเตอร์
@@ -9,6 +5,8 @@ This is an x86-64 bomb for self-study students.
 วิเคราะห์ด้วย `objdump -d bomb` และ GDB 17.1 (Linux x86-64) ใน GDB ตั้ง `break explode_bomb` ไว้ก่อนทุกครั้ง เก็บคำตอบใน `answers.txt` บรรทัดละด่าน
 
 ## Phase 1
+
+โปรแกรมส่ง `$0x402400` เข้า `strings_not_equal` เพื่อเทียบกับข้อความที่พิมพ์ ถ้าไม่เท่ากันจะระเบิด
 
 ```text
 (gdb) break *0x400ee9
@@ -24,6 +22,7 @@ This is an x86-64 bomb for self-study students.
 
 ## Phase 2
 
+`read_six_numbers` อ่านเลข 6 ตัวลงสแตก ตัวแรกต้องเป็น 1 (`cmpl $0x1,(%rsp)`) จากนั้นลูปเอาตัวก่อนหน้ามา `add %eax,%eax` (คูณ 2) แล้วเทียบกับตัวปัจจุบัน
 
 ```text
 (gdb) break *0x400f0a
@@ -40,6 +39,8 @@ This is an x86-64 bomb for self-study students.
 
 ## Phase 3
 
+อ่าน `"%d %d"` ตัวแรก `a` ต้องอยู่ใน 0 ถึง 7 แล้ว `jmp *0x402470(,%rax,8)` กระโดดตาม jump table แต่ละ case ใส่ค่าคงที่ใน `%eax` ซึ่งต้องเท่ากับตัวที่สอง
+
 ```text
 (gdb) x/8gx 0x402470
 0x402470:  0x0000000000400f7c  0x0000000000400fb9
@@ -52,10 +53,14 @@ This is an x86-64 bomb for self-study students.
 $1 = 207
 ```
 
+ช่องแรกของตารางชี้ไป `0x400f7c` ซึ่งคือ `mov $0xcf,%eax` (207) เมื่อเทียบทุกช่องแบบเดียวกันได้คู่ `0 207`, `1 311`, `2 707`, `3 256`, `4 389`, `5 206`, `6 682`, `7 327`
+
 คำตอบ: `0 207`
 ผลทดสอบ: ผ่านทั้ง 8 คู่
 
 ## Phase 4
+
+อ่านเลข `x y` โดยต้องมี `x <= 14`, `func4(x, 0, 14) == 0` และ `y == 0` ฟังก์ชัน `func4` เป็น binary search ที่เรียกตัวเอง
 
 ```c
 int func4(int x, int low, int high) {
@@ -88,6 +93,8 @@ $4 = 0
 
 ## Phase 5
 
+ต้องพิมพ์ 6 ตัวอักษร โปรแกรมเอา 4 บิตล่างของแต่ละตัว (`and $0xf`) เป็น index เปิดตารางที่ `0x4024b0` ผลที่ได้ต้องตรงกับสตริงที่ `0x40245e`
+
 ```text
 (gdb) x/s 0x40245e
 0x40245e:  "flyers"
@@ -106,6 +113,8 @@ $4 = 0
 ผลทดสอบ: ผ่าน
 
 ## Phase 6
+
+อ่านเลข 6 ตัว ต้องเป็น 1 ถึง 6 ไม่ซ้ำกัน แปลงแต่ละตัวเป็น `7 - x` แล้วเรียง linked list ใหม่ตามลำดับนั้น ค่าในลิสต์ต้องเรียงจากมากไปน้อย (`jge`)
 
 ```text
 (gdb) x/24dw 0x6032d0
